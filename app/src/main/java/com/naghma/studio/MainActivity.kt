@@ -60,7 +60,25 @@ fun StudioScreen() {
     var seconds by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf("جاهز للعمل والإبداع") }
     var showAbout by remember { mutableStateOf(false) }
+var audioUri by remember { mutableStateOf<Uri?>(null) }
+var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+var isPlaying by remember { mutableStateOf(false) }
 
+val audioPicker = rememberLauncherForActivityResult(
+    ActivityResultContracts.OpenDocument()
+) { uri ->
+    if (uri != null) {
+        try {
+            mediaPlayer?.release()
+            audioUri = uri
+            mediaPlayer = MediaPlayer.create(context, uri)
+            isPlaying = false
+            status = "تم اختيار الملف الصوتي بنجاح"
+        } catch (e: Exception) {
+            status = "تعذّر فتح الملف الصوتي"
+        }
+    }
+}
     fun startRecording() {
         var newRecorder: MediaRecorder? = null
         try {
