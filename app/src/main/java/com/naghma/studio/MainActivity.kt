@@ -285,7 +285,43 @@ val audioPicker = rememberLauncherForActivityResult(
                 "إضافة ملفاتك للعمل عليها",
                 "قريباً"
             )
+Button(
+    onClick = {
+        audioPicker.launch(arrayOf("audio/*"))
+    },
+    modifier = Modifier.fillMaxWidth(),
+    colors = ButtonDefaults.buttonColors(
+        containerColor = Gold,
+        contentColor = Color.Black
+    )
+) {
+    Text("اختيار ملف صوتي من الهاتف")
+}
 
+if (audioUri != null) {
+    Text(
+        "تم اختيار ملف صوتي",
+        color = Gold,
+        modifier = Modifier.padding(8.dp)
+    )
+
+    Button(
+        onClick = {
+            mediaPlayer?.let { player ->
+                if (isPlaying) {
+                    player.pause()
+                    isPlaying = false
+                } else {
+                    player.start()
+                    isPlaying = true
+                }
+            }
+        },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(if (isPlaying) "إيقاف مؤقت" else "تشغيل الملف الصوتي")
+    }
+}
             FeatureCard(
                 "🎚 المؤثرات والمكس والماستر",
                 "تحسين الصوت والتحكم بجودته",
