@@ -45,7 +45,11 @@ class MainActivity : ComponentActivity() {
             ) {
                 StudioScreen()
             }
-        }@Composable
+        }
+    }
+}
+
+@Composable
 fun StudioScreen() {
     val context = LocalContext.current
 
@@ -62,12 +66,11 @@ fun StudioScreen() {
                 context.getExternalFilesDir(Environment.DIRECTORY_MUSIC),
                 "WassamStudio"
             )
-            folder.mkdirs()
+            if (!folder.exists() && !folder.mkdirs()) {
+                error("Could not create recording folder")
+            }
 
-            val file = File(
-                folder,
-                "Wassam_${System.currentTimeMillis()}.m4a"
-            )
+            val file = File(folder, "Wassam_${System.currentTimeMillis()}.m4a")
 
             newRecorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 MediaRecorder(context)
@@ -91,7 +94,7 @@ fun StudioScreen() {
             newRecorder?.release()
             recorder = null
             isRecording = false
-            status = "تعذّر بدء التسجيل"
+            status = "تعذّر بدء التسجيل: تحقق من إذن الميكروفون"
         }
     }
 
@@ -122,6 +125,16 @@ fun StudioScreen() {
         while (isRecording) {
             delay(1000)
             seconds++
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            try {
+                recorder?.release()
+            } catch (_: Exception) {
+            }
+            recorder = null
         }
     }
 
@@ -157,15 +170,14 @@ fun StudioScreen() {
         )
 
         Spacer(Modifier.height(28.dp))
-    }if (showAbout) {
+
+        if (showAbout) {
             AboutScreen(onBack = { showAbout = false })
         } else {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = CardDark
-                )
+                colors = CardDefaults.cardColors(containerColor = CardDark)
             ) {
                 Column(
                     modifier = Modifier
@@ -197,11 +209,7 @@ fun StudioScreen() {
 
                     Spacer(Modifier.height(10.dp))
 
-                    Text(
-                        status,
-                        color = Color.LightGray,
-                        fontSize = 14.sp
-                    )
+                    Text(status, color = Color.LightGray, fontSize = 14.sp)
 
                     Spacer(Modifier.height(22.dp))
 
@@ -210,31 +218,23 @@ fun StudioScreen() {
                             if (isRecording) {
                                 stopRecording()
                             } else if (
-                                context.checkSelfPermission(
-                                    Manifest.permission.RECORD_AUDIO
-                                ) == PackageManager.PERMISSION_GRANTED
+                                context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+                                PackageManager.PERMISSION_GRANTED
                             ) {
                                 startRecording()
                             } else {
-                                permissionLauncher.launch(
-                                    Manifest.permission.RECORD_AUDIO
-                                )
+                                permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isRecording) {
-                                Color(0xFFB83245)
-                            } else {
-                                Gold
-                            },
+                            containerColor = if (isRecording) Color(0xFFB83245) else Gold,
                             contentColor = Color.Black
                         ),
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Text(
-                            if (isRecording) "إيقاف التسجيل وحفظه"
-                            else "بدء تسجيل صوت جديد",
+                            if (isRecording) "إيقاف التسجيل وحفظه" else "بدء تسجيل صوت جديد",
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(7.dp)
                         )
@@ -253,7 +253,8 @@ fun StudioScreen() {
             )
 
             Spacer(Modifier.height(12.dp))
-}FeatureCard(
+
+            FeatureCard(
                 "🎙 التسجيل الصوتي",
                 "تسجيل صوتك وحفظه داخل التطبيق",
                 "متاح"
@@ -282,9 +283,7 @@ fun StudioScreen() {
             OutlinedButton(
                 onClick = { showAbout = true },
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = Gold
-                )
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold)
             ) {
                 Text("حول التطبيق وحقوق الملكية")
             }
@@ -311,9 +310,7 @@ fun FeatureCard(
             .fillMaxWidth()
             .padding(vertical = 5.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = CardDark
-        )
+        colors = CardDefaults.cardColors(containerColor = CardDark)
     ) {
         Row(
             modifier = Modifier
@@ -329,11 +326,7 @@ fun FeatureCard(
                     fontSize = 15.sp
                 )
                 Spacer(Modifier.height(4.dp))
-                Text(
-                    description,
-                    color = Color.LightGray,
-                    fontSize = 12.sp
-                )
+                Text(description, color = Color.LightGray, fontSize = 12.sp)
             }
 
             Text(
@@ -351,9 +344,7 @@ fun AboutScreen(onBack: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = CardDark
-        )
+        colors = CardDefaults.cardColors(containerColor = CardDark)
     ) {
         Column(
             modifier = Modifier.padding(22.dp),
@@ -375,11 +366,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 fontWeight = FontWeight.Bold
             )
 
-            Text(
-                "Wassam Studio",
-                color = Purple,
-                fontSize = 18.sp
-            )
+            Text("Wassam Studio", color = Purple, fontSize = 18.sp)
 
             Spacer(Modifier.height(20.dp))
 
@@ -401,11 +388,7 @@ fun AboutScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(15.dp))
 
             Text("للتواصل", color = Gold)
-            Text(
-                "0997790728",
-                color = Color.White,
-                fontSize = 18.sp
-            )
+            Text("0997790728", color = Color.White, fontSize = 18.sp)
 
             Spacer(Modifier.height(22.dp))
 
