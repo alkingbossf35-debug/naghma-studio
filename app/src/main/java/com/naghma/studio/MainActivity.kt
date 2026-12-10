@@ -11,47 +11,65 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import java.io.File
+
+private val Gold = Color(0xFFFFC857)
+private val Purple = Color(0xFF8B5CF6)
+private val Dark = Color(0xFF100D19)
+private val CardDark = Color(0xFF211A30)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    primary = Gold,
+                    secondary = Purple,
+                    background = Dark,
+                    surface = CardDark
+                )
+            ) {
                 StudioScreen()
             }
-        }
-    }
-}
-
-@Composable
+        }@Composable
 fun StudioScreen() {
     val context = LocalContext.current
 
     var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
     var isRecording by remember { mutableStateOf(false) }
     var seconds by remember { mutableIntStateOf(0) }
-    var status by remember { mutableStateOf("جاهز للتسجيل") }
-    var savedFile by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("جاهز للعمل والإبداع") }
+    var showAbout by remember { mutableStateOf(false) }
 
     fun startRecording() {
+        var newRecorder: MediaRecorder? = null
         try {
             val folder = File(
                 context.getExternalFilesDir(Environment.DIRECTORY_MUSIC),
-                "NaghmaRecordings"
+                "WassamStudio"
             )
             folder.mkdirs()
 
-            val file = File(folder, "Naghma_${System.currentTimeMillis()}.m4a")
+            val file = File(
+                folder,
+                "Wassam_${System.currentTimeMillis()}.m4a"
+            )
 
-            val newRecorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            newRecorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 MediaRecorder(context)
             } else {
                 @Suppress("DEPRECATION")
@@ -68,13 +86,12 @@ fun StudioScreen() {
             recorder = newRecorder
             seconds = 0
             isRecording = true
-            status = "جاري تسجيل الصوت..."
-            savedFile = ""
+            status = "جاري تسجيل الصوت الآن..."
         } catch (e: Exception) {
-            recorder?.release()
+            newRecorder?.release()
             recorder = null
             isRecording = false
-            status = "تعذّر بدء التسجيل: ${e.message}"
+            status = "تعذّر بدء التسجيل"
         }
     }
 
@@ -82,9 +99,8 @@ fun StudioScreen() {
         try {
             recorder?.stop()
             status = "تم حفظ التسجيل بنجاح"
-            savedFile = "تم الحفظ داخل مجلد تسجيلات نغمة"
         } catch (e: Exception) {
-            status = "حدث خطأ أثناء حفظ التسجيل"
+            status = "لم يكتمل التسجيل، حاول مرة أخرى"
         } finally {
             recorder?.release()
             recorder = null
@@ -98,7 +114,7 @@ fun StudioScreen() {
         if (granted) {
             startRecording()
         } else {
-            status = "يجب السماح باستخدام الميكروفون"
+            status = "يرجى السماح باستخدام الميكروفون"
         }
     }
 
@@ -111,61 +127,305 @@ fun StudioScreen() {
 
     val timeText = "%02d:%02d".format(seconds / 60, seconds % 60)
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text("NAGHMA STUDIO", style = MaterialTheme.typography.headlineMedium)
-            Spacer(modifier = Modifier.height(12.dp))
-            Text("استديو نغمة", style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(20.dp))
 
-            Spacer(modifier = Modifier.height(40.dp))
+        Text(
+            "WASSAM STUDIO",
+            color = Gold,
+            fontSize = 25.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            "استديو وسام",
+            color = Color.White,
+            fontSize = 29.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            "مساحتك الخاصة لصناعة الصوت والموسيقى",
+            color = Color.LightGray,
+            fontSize = 13.sp
+        )
+
+        Spacer(Modifier.height(28.dp))
+    }if (showAbout) {
+            AboutScreen(onBack = { showAbout = false })
+        } else {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = CardDark
+                )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "استوديو التسجيل",
+                        color = Gold,
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Spacer(Modifier.height(18.dp))
+
+                    Text(
+                        "●",
+                        color = if (isRecording) Color.Red else Purple,
+                        fontSize = 35.sp
+                    )
+
+                    Text(
+                        timeText,
+                        color = Color.White,
+                        fontSize = 46.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Spacer(Modifier.height(10.dp))
+
+                    Text(
+                        status,
+                        color = Color.LightGray,
+                        fontSize = 14.sp
+                    )
+
+                    Spacer(Modifier.height(22.dp))
+
+                    Button(
+                        onClick = {
+                            if (isRecording) {
+                                stopRecording()
+                            } else if (
+                                context.checkSelfPermission(
+                                    Manifest.permission.RECORD_AUDIO
+                                ) == PackageManager.PERMISSION_GRANTED
+                            ) {
+                                startRecording()
+                            } else {
+                                permissionLauncher.launch(
+                                    Manifest.permission.RECORD_AUDIO
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isRecording) {
+                                Color(0xFFB83245)
+                            } else {
+                                Gold
+                            },
+                            contentColor = Color.Black
+                        ),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(
+                            if (isRecording) "إيقاف التسجيل وحفظه"
+                            else "بدء تسجيل صوت جديد",
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(7.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(22.dp))
 
             Text(
-                timeText,
-                style = MaterialTheme.typography.displayLarge
+                "أدوات الاستديو",
+                color = Gold,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.Start)
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(Modifier.height(12.dp))
+}FeatureCard(
+                "🎙 التسجيل الصوتي",
+                "تسجيل صوتك وحفظه داخل التطبيق",
+                "متاح"
+            )
 
-            Text(status, style = MaterialTheme.typography.bodyLarge)
+            FeatureCard(
+                "🎵 استيراد الملفات الصوتية",
+                "إضافة ملفاتك للعمل عليها",
+                "قريباً"
+            )
 
-            Spacer(modifier = Modifier.height(30.dp))
+            FeatureCard(
+                "🎚 المؤثرات والمكس والماستر",
+                "تحسين الصوت والتحكم بجودته",
+                "قريباً"
+            )
 
-            Button(
-                onClick = {
-                    if (isRecording) {
-                        stopRecording()
-                    } else {
-                        if (context.checkSelfPermission(
-                                Manifest.permission.RECORD_AUDIO
-                            ) == PackageManager.PERMISSION_GRANTED
-                        ) {
-                            startRecording()
-                        } else {
-                            permissionLauncher.launch(
-                                Manifest.permission.RECORD_AUDIO
-                            )
-                        }
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
+            FeatureCard(
+                "🎼 الكورال والتناغم و Auto-Tune",
+                "أدوات متقدمة للأداء الغنائي",
+                "قريباً"
+            )
+
+            Spacer(Modifier.height(20.dp))
+
+            OutlinedButton(
+                onClick = { showAbout = true },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = Gold
+                )
             ) {
+                Text("حول التطبيق وحقوق الملكية")
+            }
+
+            Spacer(Modifier.height(20.dp))
+
+            Text(
+                "Wassam Studio © 2026",
+                color = Color.Gray,
+                fontSize = 12.sp
+            )
+        }
+
+        Spacer(Modifier.height(25.dp))
+    }
+}@Composable
+fun FeatureCard(
+    title: String,
+    description: String,
+    state: String
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 5.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = CardDark
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    if (isRecording) "إيقاف التسجيل وحفظه"
-                    else "بدء تسجيل صوت جديد"
+                    title,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    description,
+                    color = Color.LightGray,
+                    fontSize = 12.sp
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(savedFile)
+            Text(
+                state,
+                color = if (state == "متاح") Gold else Purple,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+fun AboutScreen(onBack: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = CardDark
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                "حول التطبيق",
+                color = Gold,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(Modifier.height(20.dp))
+
+            Text(
+                "استديو وسام",
+                color = Color.White,
+                fontSize = 25.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                "Wassam Studio",
+                color = Purple,
+                fontSize = 18.sp
+            )
+
+            Spacer(Modifier.height(20.dp))
+
+            Text(
+                "تطبيق لتسجيل وإنتاج الصوت والموسيقى.",
+                color = Color.LightGray
+            )
+
+            Spacer(Modifier.height(22.dp))
+
+            Text("المنشئ والمالك", color = Gold)
+            Text(
+                "وسام السلوم",
+                color = Color.White,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(Modifier.height(15.dp))
+
+            Text("للتواصل", color = Gold)
+            Text(
+                "0997790728",
+                color = Color.White,
+                fontSize = 18.sp
+            )
+
+            Spacer(Modifier.height(22.dp))
+
+            Text(
+                "جميع الحقوق محفوظة © وسام السلوم",
+                color = Color.LightGray,
+                fontSize = 12.sp
+            )
+
+            Spacer(Modifier.height(25.dp))
+
+            Button(
+                onClick = onBack,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Gold,
+                    contentColor = Color.Black
+                )
+            ) {
+                Text("العودة إلى الرئيسية")
+            }
         }
     }
 }
